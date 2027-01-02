@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pysim import RayEnvManager
 from IPython import embed
 import numpy as np
@@ -7,7 +9,7 @@ from ray.rllib.utils.torch_ops import convert_to_torch_tensor
 
 
 class MyEnv(gym.Env):
-    def __init__(self, metadata):
+    def __init__(self, metadata, rollout_dir='rollout'):
         self.env = RayEnvManager(metadata)
 
         self.env.updateParamState()
@@ -36,6 +38,7 @@ class MyEnv(gym.Env):
         self.param_count = 0
 
         # For rollout
+        self.rollout_dir = Path(rollout_dir)
         self.is_rollout = False
         self.rollout_count = 0
         self.episode_buffer = [self.env.getParamState(), []]
@@ -63,7 +66,7 @@ class MyEnv(gym.Env):
             motions = np.concatenate([np.array(p[1])
                                      for p in self.file_buffer])
 
-            path = './rollout/' + str(self.idx) + '_' + str(self.save_iter)
+            path = str(self.rollout_dir / f'{self.idx}_{self.save_iter}')
             self.save_iter += 1
             print('Saving the file ' + path + '.....')
             np.savez_compressed(path, lengths=lengths,
@@ -120,6 +123,7 @@ class MyEnv(gym.Env):
 
     def set_is_rollout(self):
         self.is_rollout = True
+        self.rollout_dir.mkdir(exist_ok=True)
 
     def set_idx(self, idx):
         self.idx = idx

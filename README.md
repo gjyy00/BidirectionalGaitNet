@@ -125,7 +125,9 @@ With the learned Generative GaitNet, you can collect trining data for Bidictiona
 python3 ray_train.py --config {training_configure} --name {training_name} --rollout
 ```
 
-Data(*.npz) is saved in ```python/rollout``` directory. 
+When launched from `python/`, rollout writes the data (`*.npz`) to `python/rollout/` and the environment copy to `rollout/env.xml` at the repository root. Both directories are created as needed.
+
+Before starting another rollout, move the previous NPZ files and their environment copy together to a separate location. The command stops if `python/rollout/` already contains NPZ files, since worker filenames start at zero on every run. On a cluster, make sure workers can write to the same absolute data path as the driver.
 
 ```bash
 python3 augument_raw_data.py --motion {data directory} --save {directory for augmented data} --env {xml path} --name {file set name}

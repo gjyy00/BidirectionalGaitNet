@@ -365,18 +365,26 @@ if __name__ == "__main__":
     print(ray.nodes())
 
     config = get_config_from_file(args.config_file, args.config)
+    # Anchor the data path to the driver even if workers start elsewhere.
+    rollout_dir = Path.cwd() / 'rollout'
     if args.rollout:
         config["rollout"] = args.rollout
         config["num_sgd_iter"] = 0
         config["kl_coeff"] = 0
         ModelCatalog.register_custom_model("MyModel", RolloutNNRay)
-        with open('../rollout/env.xml', 'w') as f:
+        rollout_dir.mkdir(exist_ok=True)
+        # Each worker starts at file zero and converters read every NPZ here.
+        if any(rollout_dir.glob('*.npz')):
+            raise FileExistsError(f'Move existing NPZ files out of {rollout_dir} before starting a new rollout.')
+        metadata_dir = Path('../rollout')
+        metadata_dir.mkdir(exist_ok=True)
+        with (metadata_dir / 'env.xml').open('w') as f:
             f.write(env_xml)
     else:
         config["rollout"] = False
         ModelCatalog.register_custom_model("MyModel", SimulationNN_Ray)
 
-    register_env("MyEnv", lambda config: MyEnv(env_xml))
+    register_env("MyEnv", lambda config: MyEnv(env_xml, rollout_dir))
     print(f'Loading config {args.config} from config file {args.config_file}.')
 
     config["rollout_fragment_length"] = config["train_batch_size"] / \
